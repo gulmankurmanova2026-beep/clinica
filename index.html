@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revita Clinic CRM</title>
+<meta name="claude:search" content="CRM-система для клиники: журнал записи по специалистам на день, воронка клиентов по этапам, база клиентов с поиском, прайс услуг и персонал, готовые шаблоны сообщений для Instagram и WhatsApp. Похоже на Altegio, YCLIENTS или Bitrix24 с календарём записи и канбан-доской.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1514);--ink:light-dark(#13211f,#e4eeec);--mut:light-dark(#5a6b68,#93a6a2);--line:light-dark(#dde7e4,#22403b);--pan:light-dark(#eef5f3,#122320);--sea:light-dark(#0b5d5b,#0a4947);--sea2:light-dark(#d3ebe6,#17403b);--acc:#e2573a;--acc2:light-dark(#fde3dc,#4a2219)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Onest,Inter,sans-serif;line-height:1.1;margin:0}
+.scroll{overflow-x:auto}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+.top{background:var(--sea);color:#fff}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 32px;padding-top:22px}
+.brand h1{font-size:clamp(28px,5vw,40px)}
+.brand p{margin:2px 0 14px;opacity:.8;font-size:15px}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs a{flex:none;color:#fff;text-decoration:none;padding:12px 14px;border-radius:10px 10px 0 0;font-weight:500;opacity:.85}
+.tabs a[aria-current]{background:var(--bg);color:var(--ink);opacity:1}
+.tabs a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,tr:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0;margin-top:20px;border-bottom:1px solid var(--line)}
+.kpi{padding:8px 16px 16px 0}
+.kpi b{display:block;font:700 clamp(30px,4vw,42px)/1.1 Onest,sans-serif}
+.kpi span{color:var(--mut);font-size:14px}
+.kpi.hot b{color:var(--acc)}
+#note{color:var(--mut);font-size:14px;margin:10px auto 0;min-height:1.5em}
+main{padding-bottom:48px}
+section[hidden]{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.bar h2{font-size:24px;margin-right:auto}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer}
+.btn:hover{border-color:var(--sea)}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.pri:hover{filter:brightness(1.07);border-color:var(--acc)}
+input,select,textarea{font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:80px;resize:vertical}
+.bar input,.bar select{width:auto;flex:1 1 180px}
+#dayl{font:700 20px Onest,sans-serif;text-transform:capitalize;margin-right:auto}
+/* calendar */
+.cal{border:1px solid var(--line);border-radius:14px;max-height:72vh;overflow:auto}
+.calg{display:grid}
+.ch{position:sticky;top:0;z-index:3;background:var(--pan);padding:10px;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ch small{display:block;color:var(--mut);font-size:13px}
+.c0{position:sticky;top:0;left:0;z-index:4;background:var(--pan);border-bottom:1px solid var(--line)}
+.tc{position:sticky;left:0;z-index:2;background:var(--bg)}
+.tc span{position:absolute;right:6px;font-size:13px;color:var(--mut);transform:translateY(-50%)}
+.tc span:first-child{transform:none}
+.col{position:relative;border-left:1px solid var(--line)}
+.slot{position:absolute;left:0;right:0;border:0;border-top:1px solid var(--line);background:none;cursor:pointer;padding:0}
+.slot.h{border-top-color:light-dark(#c4d3cf,#2f5550)}
+.slot:hover{background:var(--sea2)}
+.ap{position:absolute;left:4px;right:4px;z-index:1;border:0;border-radius:8px;padding:5px 8px;text-align:left;font:13px/1.3 Inter,sans-serif;background:var(--sea);color:#fff;cursor:pointer;overflow:hidden;box-shadow:0 1px 3px #0003}
+.ap b{display:block;font-size:14px}
+.ap small{display:block;opacity:.85}
+.ap.s1{background:light-dark(#2e6f8e,#2a5f78)}
+.ap.s2{background:var(--acc)}
+.ap.s3{background:var(--pan);color:var(--mut);text-decoration:line-through;box-shadow:none;border:1px dashed var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* board */
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:12px;padding-bottom:8px}
+.lane{background:var(--pan);border-radius:14px;padding:12px;min-height:200px}
+.lane h3{font-size:16px;display:flex;justify-content:space-between;margin-bottom:10px}
+.lane h3 span{color:var(--mut);font-weight:500}
+.lane.win h3{color:var(--sea)}.lane.lost h3{color:var(--acc)}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.card .cn{all:unset;cursor:pointer;font-weight:600;display:block}
+.card .cn:focus-visible{outline:3px solid var(--acc)}
+.card small{display:block;color:var(--mut);font-size:13px}
+.card .nx{color:var(--sea);font-weight:500}
+.mv{display:flex;gap:6px;margin-top:8px}
+.mv button{flex:1;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+/* tables */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--pan)}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--sea2);font-size:13px;white-space:nowrap}
+.tag.n{background:var(--acc2)}
+.num{text-align:right;white-space:nowrap}
+.empty{color:var(--mut);padding:24px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px 40px}
+/* templates */
+.tpl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.tp{border-top:3px solid var(--sea);padding-top:10px}
+.tp h3{font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tp p{white-space:pre-line;margin:8px 0 0;color:var(--ink)}
+.tp .btn{min-height:36px;font-size:14px}
+/* dialog */
+dialog{border:0;border-radius:16px;padding:0;width:min(620px,calc(100% - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#0008}
+form{padding:20px}
+form h2{font-size:24px;margin-bottom:14px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.fg label span{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.fg .w{grid-column:1/-1}
+.fg [hidden]{display:none}
+.hist{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.hist h3{font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hist ul{padding-left:18px;margin:8px 0;font-size:14px}
+.err{color:var(--acc);font-weight:500;min-height:1.5em;margin:10px 0 0}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.act span{flex:1}
+.del{color:var(--acc)}
+.del.sure{background:var(--acc);color:#fff}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,150%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;transition:transform .2s;z-index:9}
+#toast.on{transform:translate(-50%,0)}
+.foot{color:var(--mut);font-size:13px;margin-top:28px}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><h1>Revita Clinic</h1><p>CRM: запись, клиенты, сообщения</p></div>
+    <nav class="tabs scroll" aria-label="Разделы">
+      <a href="#journal">Журнал записи</a>
+      <a href="#funnel">Воронка</a>
+      <a href="#clients">Клиенты</a>
+      <a href="#services">Услуги и персонал</a>
+      <a href="#templates">Шаблоны сообщений</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap"><div class="kpis" id="kpis"></div></div>
+<p class="wrap" id="note">Загрузка данных…</p>
+
+<main class="wrap">
+  <section id="v-journal">
+    <div class="bar">
+      <span id="dayl"></span>
+      <button class="btn" id="dprev" aria-label="Предыдущий день">‹</button>
+      <input type="date" id="day" aria-label="Дата" style="flex:0 1 170px">
+      <button class="btn" id="dnext" aria-label="Следующий день">›</button>
+      <button class="btn" id="dtoday">Сегодня</button>
+      <button class="btn pri" id="addAp">+ Новая запись</button>
+    </div>
+    <div class="cal" id="cal"></div>
+    <div class="legend"><span><i style="background:var(--sea)"></i>Записан</span><span><i style="background:#2e6f8e"></i>Пришёл</span><span><i style="background:var(--acc)"></i>Не пришёл</span><span><i style="background:var(--pan);border:1px dashed var(--mut)"></i>Отменён</span><span>Нажмите на пустую клетку, чтобы записать клиента</span></div>
+  </section>
+
+  <section id="v-funnel" hidden>
+    <div class="bar"><h2>Воронка клиентов</h2><button class="btn pri" id="addLead">+ Новое обращение</button></div>
+    <div class="board scroll" id="board"></div>
+  </section>
+
+  <section id="v-clients" hidden>
+    <div class="bar">
+      <h2>Клиенты</h2>
+      <input type="search" id="q" placeholder="Поиск: имя, телефон, Instagram" aria-label="Поиск клиентов">
+      <select id="fstage" aria-label="Фильтр по этапу"></select>
+      <button class="btn pri" id="addCl">+ Клиент</button>
+    </div>
+    <table class="stack"><thead><tr><th>Клиент</th><th>Телефон</th><th>Instagram</th><th>Этап</th><th>Источник</th><th>Следующий визит</th></tr></thead><tbody id="ctb"></tbody></table>
+  </section>
+
+  <section id="v-services" hidden>
+    <div class="two">
+      <div>
+        <div class="bar"><h2>Услуги и цены</h2><button class="btn pri" id="addSv">+ Услуга</button></div>
+        <table class="stack"><thead><tr><th>Услуга</th><th class="num">Мин.</th><th class="num">Цена</th></tr></thead><tbody id="stb"></tbody></table>
+      </div>
+      <div>
+        <div class="bar"><h2>Специалисты</h2><button class="btn pri" id="addSt">+ Специалист</button></div>
+        <table class="stack"><thead><tr><th>Имя</th><th>Должность</th><th class="num">Записей сегодня</th></tr></thead><tbody id="ptb"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-templates" hidden>
+    <div class="bar"><h2>Шаблоны сообщений для Instagram и WhatsApp</h2></div>
+    <p style="color:var(--mut);margin-top:0">Скопируйте текст и замените слова в скобках. Эти же тексты потом вставим в автоответы Bitrix24.</p>
+    <div class="tpl" id="tpl"></div>
+  </section>
+
+  <p class="foot">Сейчас в системе пример данных: клиенты, специалисты и цены вымышленные, их нужно заменить на свои. Данные хранятся в облаке и видны всем, кому вы откроете доступ к этой странице.</p>
+</main>
+
+<dialog id="dlg"><form id="frm" novalidate></form></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const STAGES=['Новое обращение','Консультация','Записан','Пришёл','Курс в процессе','Повторная запись','Успешно','Отказ'];
+const STAT=['Записан','Пришёл','Не пришёл','Отменён'];
+const SRC=['Instagram','WhatsApp','Рекомендация','Сайт','Карты (2ГИС, Google)','Другое'];
+const START=9*60,END=21*60,STEP=30,H=40;
+const COLS=['clients','appts','services','staff'];
+const S={clients:[],appts:[],services:[],staff:[]},loaded={};
+let db=null,day=ymd(new Date());
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function pad(n){return String(n).padStart(2,'0')}
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function pd(s){const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)}
+const mins=t=>{const[h,m]=String(t||'0:0').split(':').map(Number);return (h||0)*60+(m||0)};
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const money=n=>(Number(n)||0).toLocaleString('ru-RU');
+const pr=n=>Number(n)>0?money(n):'цена не указана';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const by=(c,id)=>S[c].find(x=>x.id===id);
+const fdate=s=>s?pd(s).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'}):'';
+const byName=(a,b)=>String(a.name).localeCompare(String(b.name),'ru');
+const today=()=>ymd(new Date());
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2800)}
+
+async function save(c,o){
+  const i=S[c].findIndex(x=>x.id===o.id);if(i<0)S[c].push(o);else S[c][i]=o;render();
+  if(db){try{const{id,...d}=o;await db.doc(c+'/'+id).set(d)}catch(e){toast('Не удалось сохранить: '+(e&&e.message||e))}}
+}
+async function del(c,id){
+  S[c]=S[c].filter(x=>x.id!==id);render();
+  if(db){try{await db.doc(c+'/'+id).delete()}catch(e){toast('Не удалось удалить')}}
+}
+function nextAppt(cid){const t=today();return S.appts.filter(a=>a.cid===cid&&a.date>=t&&a.status==='Записан').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]}
+function bump(cid,stage){const c=by('clients',cid);if(c&&stage&&c.stage!=='Отказ'&&STAGES.indexOf(c.stage)<STAGES.indexOf(stage))save('clients',{...c,stage})}
+
+/* ---------- views ---------- */
+function kpis(){
+  const t=today(),mo=t.slice(0,7);
+  const tod=S.appts.filter(a=>a.date===t&&a.status!=='Отменён').length;
+  const neu=S.clients.filter(c=>c.stage==='Новое обращение').length;
+  const rev=S.appts.filter(a=>String(a.date).startsWith(mo)&&a.status==='Пришёл').reduce((s,a)=>s+(Number(a.price)||0),0);
+  const miss=S.appts.filter(a=>String(a.date).startsWith(mo)&&a.status==='Не пришёл').length;
+  $('#kpis').innerHTML=[[tod,'записей сегодня'],[neu,'новых обращений ждут ответа',neu>0],[money(rev),'выручка за месяц (пришедшие)'],[miss,'неявок за месяц'],[S.clients.length,'клиентов в базе']]
+    .map(([v,l,h])=>`<div class="kpi${h?' hot':''}"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+}
+
+function cal(){
+  $('#day').value=day;
+  $('#dayl').textContent=pd(day).toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  const st=[...S.staff].sort(byName),rows=(END-START)/STEP,ht=rows*H;
+  if(!st.length){$('#cal').innerHTML='<p class="empty" style="padding:24px">Добавьте специалистов во вкладке «Услуги и персонал», и здесь появится журнал.</p>';return}
+  let h=`<div class="calg" style="grid-template-columns:56px repeat(${st.length},minmax(170px,1fr))"><div class="c0"></div>`;
+  h+=st.map(s=>`<div class="ch"><b>${esc(s.name)}</b><small>${esc(s.role)}</small></div>`).join('');
+  h+=`<div class="tc" style="height:${ht}px">`;
+  for(let i=0;i<rows;i++){const m=START+i*STEP;if(m%60===0)h+=`<span style="top:${i*H}px">${hm(m)}</span>`}
+  h+='</div>';
+  for(const s of st){
+    h+=`<div class="col" style="height:${ht}px">`;
+    for(let i=0;i<rows;i++){const m=START+i*STEP;h+=`<button class="slot${m%60===0?' h':''}" data-st="${esc(s.id)}" data-t="${hm(m)}" style="top:${i*H}px;height:${H}px" aria-label="Записать к ${esc(s.name)} на ${hm(m)}"></button>`}
+    const aps=S.appts.filter(a=>a.staff===s.id&&a.date===day).sort((a,b)=>STAT.indexOf(b.status)===3?-1:0);
+    for(const a of aps){
+      const m=mins(a.time),d=Number(a.dur)||60,top=(m-START)/STEP*H,hh=Math.max(d/STEP*H-3,38);
+      const c=by('clients',a.cid),sv=by('services',a.sid);
+      h+=`<button class="ap s${Math.max(0,STAT.indexOf(a.status))}" data-a="${esc(a.id)}" style="top:${top+1}px;height:${hh}px"><b>${esc(a.time)}–${hm(m+d)} ${esc(c?c.name:'Клиент удалён')}</b><small>${esc(sv?sv.name:'')}${a.status!=='Записан'?' · '+esc(a.status):''}</small></button>`;
+    }
+    h+='</div>';
+  }
+  $('#cal').innerHTML=h+'</div>';
+}
+
+function board(){
+  $('#board').innerHTML=STAGES.map((s,i)=>{
+    const cs=S.clients.filter(c=>(STAGES.includes(c.stage)?c.stage:STAGES[0])===s).sort(byName);
+    return `<div class="lane${s==='Успешно'?' win':s==='Отказ'?' lost':''}"><h3>${s}<span>${cs.length}</span></h3>${cs.map(c=>{
+      const n=nextAppt(c.id);
+      return `<div class="card"><button class="cn" data-c="${esc(c.id)}">${esc(c.name)}</button><small>${esc([c.phone,c.ig].filter(Boolean).join(' · '))}</small>${n?`<small class="nx">Визит: ${esc(fdate(n.date))}, ${esc(n.time)}</small>`:''}${c.note?`<small>${esc(c.note)}</small>`:''}<div class="mv"><button data-mv="-1" data-c="${esc(c.id)}" ${i===0?'disabled':''} aria-label="На этап назад">‹ назад</button><button data-mv="1" data-c="${esc(c.id)}" ${i===STAGES.length-1?'disabled':''} aria-label="На этап вперёд">вперёд ›</button></div></div>`}).join('')}</div>`}).join('');
+}
+
+function clients(){
+  const q=$('#q').value.trim().toLowerCase(),f=$('#fstage').value;
+  const cs=S.clients.filter(c=>(!f||c.stage===f)&&(!q||[c.name,c.phone,c.ig].join(' ').toLowerCase().includes(q))).sort(byName);
+  $('#ctb').innerHTML=cs.length?cs.map(c=>{const n=nextAppt(c.id);return `<tr data-c="${esc(c.id)}" tabindex="0"><td><b>${esc(c.name)}</b></td><td>${esc(c.phone)}</td><td>${esc(c.ig)}</td><td><span class="tag${c.stage==='Новое обращение'||c.stage==='Отказ'?' n':''}">${esc(c.stage)}</span></td><td>${esc(c.source)}</td><td>${n?esc(fdate(n.date)+', '+n.time):''}</td></tr>`}).join('')
+    :`<tr><td colspan="6" class="empty">${S.clients.length?'Никого не найдено':'Клиентов пока нет — добавьте первого'}</td></tr>`;
+}
+
+function services(){
+  const sv=[...S.services].sort(byName),st=[...S.staff].sort(byName),t=today();
+  $('#stb').innerHTML=sv.length?sv.map(s=>`<tr data-s="${esc(s.id)}" tabindex="0"><td><b>${esc(s.name)}</b>${s.note?`<br><small style="color:var(--mut)">${esc(s.note)}</small>`:''}</td><td class="num">${esc(s.dur)}</td><td class="num">${Number(s.price)>0?money(s.price):'<span class="tag n">укажите цену</span>'}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">Услуг пока нет</td></tr>';
+  $('#ptb').innerHTML=st.length?st.map(s=>`<tr data-p="${esc(s.id)}" tabindex="0"><td><b>${esc(s.name)}</b></td><td>${esc(s.role)}</td><td class="num">${S.appts.filter(a=>a.staff===s.id&&a.date===t&&a.status!=='Отменён').length}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">Специалистов пока нет</td></tr>';
+}
+
+function render(){kpis();cal();board();clients();services()}
+
+/* ---------- forms ---------- */
+const dlg=$('#dlg'),frm=$('#frm');
+function opt(o){return o.map(x=>{const[v,l]=Array.isArray(x)?x:[x,x];return `<option value="${esc(v)}">${esc(l)}</option>`}).join('')}
+function fld(f){
+  const a=`name="${f.n}" ${f.req?'required':''}`;
+  const inp=f.t==='select'?`<select ${a}>${opt(f.o)}</select>`:f.t==='textarea'?`<textarea ${a}></textarea>`:`<input ${a} type="${f.t||'text'}" ${f.step?`step="${f.step}"`:''} ${f.ph?`placeholder="${esc(f.ph)}"`:''}>`;
+  return `<label class="${f.w?'w':''}" ${f.id?`id="${f.id}"`:''}><span>${f.l}</span>${inp}</label>`;
+}
+function open({title,fields,values,onSave,extra='',onDelete}){
+  frm.innerHTML=`<h2>${esc(title)}</h2><div class="fg">${fields.map(fld).join('')}</div>${extra}<p class="err" id="err"></p><div class="act">${onDelete?'<button type="button" class="btn del" id="bdel">Удалить</button>':''}<span></span><button type="button" class="btn" id="bcan">Отмена</button><button class="btn pri">Сохранить</button></div>`;
+  for(const[k,v]of Object.entries(values||{}))if(frm.elements[k]&&v!=null)frm.elements[k].value=v;
+  frm.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(frm));for(const k in d)if(typeof d[k]==='string')d[k]=d[k].trim();const r=onSave(d);if(r){$('#err').textContent=r;return}dlg.close()};
+  $('#bcan').onclick=()=>dlg.close();
+  const bd=$('#bdel');if(bd)bd.onclick=()=>{if(!bd.classList.contains('sure')){bd.classList.add('sure');bd.textContent='Точно удалить?';return}onDelete();dlg.close()};
+  if(!dlg.open)dlg.showModal();
+  frm.querySelector('input,select')?.focus();
+}
+
+function apptForm(a={},pre={}){
+  if(!S.staff.length||!S.services.length){toast('Сначала добавьте специалистов и услуги');location.hash='services';return}
+  const cl=[...S.clients].sort(byName);
+  open({
+    title:a.id?'Запись':'Новая запись',
+    fields:[
+      {n:'cid',l:'Клиент',t:'select',w:1,o:[['','— выберите клиента —'],...cl.map(c=>[c.id,c.name+(c.phone?' · '+c.phone:'')]),['__new','+ Новый клиент']]},
+      {n:'nname',l:'Имя нового клиента',id:'nf1'},{n:'nphone',l:'Телефон',t:'tel',id:'nf2'},
+      {n:'sid',l:'Услуга',t:'select',w:1,o:[...S.services].sort(byName).map(s=>[s.id,`${s.name} · ${s.dur} мин · ${pr(s.price)}`])},
+      {n:'staff',l:'Специалист',t:'select',o:[...S.staff].sort(byName).map(s=>[s.id,s.name])},
+      {n:'status',l:'Статус',t:'select',o:STAT},
+      {n:'date',l:'Дата',t:'date'},{n:'time',l:'Время',t:'time',step:300},
+      {n:'note',l:'Комментарий',t:'textarea',w:1}],
+    values:{date:day,time:'10:00',status:'Записан',sid:S.services[0]&&[...S.services].sort(byName)[0].id,staff:[...S.staff].sort(byName)[0].id,...pre,...a},
+    extra:a.cid?`<div class="hist"><h3>Клиент<button type="button" class="btn" id="bcl">Открыть карточку</button></h3></div>`:'',
+    onSave(d){
+      let cid=d.cid;
+      if(!cid)return 'Выберите клиента';
+      if(!d.date||!d.time)return 'Укажите дату и время';
+      const sv=by('services',d.sid);if(!sv)return 'Выберите услугу';
+      const dur=Number(sv.dur)||60,m=mins(d.time);
+      if(m<START||m+dur>END)return `Время вне рабочих часов (${hm(START)}–${hm(END)})`;
+      if(d.status!=='Отменён'&&S.appts.some(x=>x.id!==a.id&&x.staff===d.staff&&x.date===d.date&&x.status!=='Отменён'&&mins(x.time)<m+dur&&m<mins(x.time)+(Number(x.dur)||60)))return 'У специалиста уже есть запись в это время';
+      if(cid==='__new'){
+        if(!d.nname)return 'Введите имя нового клиента';
+        cid=uid();save('clients',{id:cid,name:d.nname,phone:d.nphone||'',ig:'',source:'Instagram',stage:'Записан',contra:'',note:'',created:today()});
+      }
+      save('appts',{id:a.id||uid(),cid,sid:d.sid,staff:d.staff,date:d.date,time:d.time,dur,price:Number(sv.price)||0,status:d.status,note:d.note||'',created:a.created||today()});
+      bump(cid,d.status==='Пришёл'?'Пришёл':d.status==='Записан'?'Записан':null);
+      day=d.date;render();
+    },
+    onDelete:a.id?()=>del('appts',a.id):null
+  });
+  const sel=frm.elements.cid,tog=()=>{const n=sel.value==='__new';$('#nf1').hidden=!n;$('#nf2').hidden=!n};sel.onchange=tog;tog();
+  const b=$('#bcl');if(b)b.onclick=()=>{const c=by('clients',a.cid);if(c)clientForm(c)};
+}
+
+function clientForm(c={},pre={}){
+  const hs=c.id?S.appts.filter(a=>a.cid===c.id).sort((x,y)=>(y.date+y.time).localeCompare(x.date+x.time)):[];
+  const paid=hs.filter(a=>a.status==='Пришёл').reduce((s,a)=>s+(Number(a.price)||0),0);
+  open({
+    title:c.id?c.name:'Новый клиент',
+    fields:[
+      {n:'name',l:'Имя и фамилия',req:1},{n:'phone',l:'Телефон',t:'tel',ph:'+7 ...'},
+      {n:'ig',l:'Instagram',ph:'@username'},{n:'source',l:'Откуда узнал',t:'select',o:SRC},
+      {n:'stage',l:'Этап',t:'select',o:STAGES},{n:'contra',l:'Противопоказания, ограничения',ph:'нет / уточнить у врача'},
+      {n:'note',l:'Заметки',t:'textarea',w:1}],
+    values:{source:'Instagram',stage:'Новое обращение',...pre,...c},
+    extra:c.id?`<div class="hist"><h3>Визиты: ${hs.length}, оплачено ${money(paid)}<button type="button" class="btn pri" id="bbook">+ Записать</button></h3>${hs.length?`<ul>${hs.map(a=>`<li>${esc(fdate(a.date))}, ${esc(a.time)} — ${esc(by('services',a.sid)?.name||'услуга удалена')}, ${esc(by('staff',a.staff)?.name||'')} · <b>${esc(a.status)}</b></li>`).join('')}</ul>`:'<p class="empty" style="padding:6px 0">Визитов пока не было</p>'}</div>`:'',
+    onSave(d){
+      if(!d.name)return 'Введите имя';
+      save('clients',{...c,...d,id:c.id||uid(),created:c.created||today()});
+    },
+    onDelete:c.id?()=>{for(const a of S.appts.filter(a=>a.cid===c.id))del('appts',a.id);del('clients',c.id)}:null
+  });
+  const b=$('#bbook');if(b)b.onclick=()=>apptForm({},{cid:c.id});
+}
+
+function serviceForm(s={}){
+  open({title:s.id?'Услуга':'Новая услуга',
+    fields:[{n:'name',l:'Название',req:1,w:1},{n:'dur',l:'Длительность, мин',t:'number',step:5},{n:'price',l:'Цена',t:'number',step:100},{n:'note',l:'Описание для клиента',t:'textarea',w:1}],
+    values:{dur:60,...s},
+    onSave(d){if(!d.name)return 'Введите название';if(!(Number(d.dur)>0))return 'Укажите длительность';save('services',{...s,...d,id:s.id||uid(),dur:Number(d.dur),price:Number(d.price)||0})},
+    onDelete:s.id?()=>del('services',s.id):null});
+}
+function staffForm(s={}){
+  open({title:s.id?'Специалист':'Новый специалист',
+    fields:[{n:'name',l:'Имя',req:1},{n:'role',l:'Должность',ph:'массажист, врач, медсестра'}],
+    values:s,
+    onSave(d){if(!d.name)return 'Введите имя';save('staff',{...s,...d,id:s.id||uid()})},
+    onDelete:s.id?()=>del('staff',s.id):null});
+}
+
+/* ---------- templates ---------- */
+const TPL=[
+ ['Приветствие','Здравствуйте, (имя)! Спасибо, что написали в Revita Clinic.\nПодскажите, пожалуйста, какая процедура вас интересует? Расскажу о ней подробно, назову цену и подберу удобное время.'],
+ ['Ответ на вопрос о цене','(Процедура) длится (минут) минут и стоит (цена).\nПеред первой процедурой специалист проводит короткую консультацию, чтобы убедиться, что она вам подходит.\nКогда вам удобно прийти: в будни или в выходные?'],
+ ['Подтверждение записи','(Имя), вы записаны в Revita Clinic:\n(процедура), (дата) в (время), специалист — (имя специалиста).\nАдрес: (адрес).\nЕсли планы изменятся, напишите нам, пожалуйста, заранее — перенесём время.'],
+ ['Напоминание за день','(Имя), напоминаем: завтра в (время) вас ждёт (процедура) в Revita Clinic.\nПодтвердите, пожалуйста, что придёте — ответьте «Да» на это сообщение.'],
+ ['После визита','(Имя), спасибо, что были у нас сегодня! Как вы себя чувствуете после процедуры?\nЕсли появятся вопросы — пишите, мы на связи. Будем благодарны за отзыв.'],
+ ['Предложение продолжить курс','(Имя), здравствуйте! Прошло (недели) с вашей последней процедуры.\nСпециалист рекомендовал вам (количество) процедур курсом. Записать вас на следующую? Есть свободное время (дата/время).'],
+ ['Если клиент говорит «дорого»','Понимаю вас. Подскажите, что для вас важнее всего — результат, количество процедур или бюджет?\nМожем подобрать вариант: разовую процедуру, курс со скидкой (условия) или начать с консультации.'],
+ ['Нерабочее время','Здравствуйте! Спасибо за сообщение. Сейчас клиника закрыта, мы работаем (часы работы).\nАдминистратор ответит вам утром. Записаться самостоятельно можно по ссылке: (ссылка).'],
+ ['Вопросы о здоровье','Спасибо за вопрос! Чтобы ответить точно и безопасно, нужна консультация специалиста — по переписке мы не даём медицинских рекомендаций.\nЗаписать вас на консультацию? Это (цена / бесплатно), займёт около (минут) минут.']
+];
+$('#tpl').innerHTML=TPL.map(([t,x],i)=>`<div class="tp"><h3>${esc(t)}<button class="btn" data-cp="${i}">Копировать</button></h3><p>${esc(x)}</p></div>`).join('');
+$('#tpl').onclick=async e=>{const b=e.target.closest('[data-cp]');if(!b)return;try{await navigator.clipboard.writeText(TPL[b.dataset.cp][1]);toast('Текст скопирован')}catch{toast('Не удалось скопировать — выделите текст вручную')}};
+
+/* ---------- events ---------- */
+$('#fstage').innerHTML=opt([['','Все этапы'],...STAGES]);
+$('#q').oninput=clients;$('#fstage').onchange=clients;
+$('#day').onchange=e=>{if(e.target.value){day=e.target.value;cal()}};
+const shift=n=>{const d=pd(day);d.setDate(d.getDate()+n);day=ymd(d);cal()};
+$('#dprev').onclick=()=>shift(-1);$('#dnext').onclick=()=>shift(1);$('#dtoday').onclick=()=>{day=today();cal()};
+$('#addAp').onclick=()=>apptForm();
+$('#addLead').onclick=()=>clientForm({},{stage:'Новое обращение'});
+$('#addCl').onclick=()=>clientForm();
+$('#addSv').onclick=()=>serviceForm();
+$('#addSt').onclick=()=>staffForm();
+$('#cal').onclick=e=>{
+  const a=e.target.closest('[data-a]');if(a){const x=by('appts',a.dataset.a);if(x)apptForm(x);return}
+  const s=e.target.closest('.slot');if(s)apptForm({},{staff:s.dataset.st,time:s.dataset.t,date:day});
+};
+$('#board').onclick=e=>{
+  const m=e.target.closest('[data-mv]');
+  if(m){const c=by('clients',m.dataset.c);if(!c)return;const i=Math.max(0,STAGES.indexOf(c.stage))+Number(m.dataset.mv);if(i>=0&&i<STAGES.length)save('clients',{...c,stage:STAGES[i]});return}
+  const c=e.target.closest('[data-c]');if(c){const x=by('clients',c.dataset.c);if(x)clientForm(x)}
+};
+const rowOpen=e=>{
+  if(e.type==='keydown'&&e.key!=='Enter')return;
+  const r=e.target.closest('tr');if(!r)return;
+  if(r.dataset.c){const x=by('clients',r.dataset.c);if(x)clientForm(x)}
+  if(r.dataset.s){const x=by('services',r.dataset.s);if(x)serviceForm(x)}
+  if(r.dataset.p){const x=by('staff',r.dataset.p);if(x)staffForm(x)}
+};
+for(const id of ['#ctb','#stb','#ptb']){$(id).onclick=rowOpen;$(id).onkeydown=rowOpen}
+
+const VIEWS=['journal','funnel','clients','services','templates'];
+function route(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'journal';
+  for(const x of VIEWS)$('#v-'+x).hidden=x!==v;
+  for(const a of document.querySelectorAll('.tabs a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v);
+}
+addEventListener('hashchange',route);route();render();
+
+/* ---------- data ---------- */
+const note=$('#note');
+const timer=setTimeout(()=>{if(COLS.some(c=>!loaded[c]))note.textContent='Данные долго загружаются. Проверьте интернет — страница продолжит попытки сама.'},10000);
+const p=window.claude&&window.claude.use?window.claude.use('db'):Promise.resolve(null);
+p.then(d=>{
+  if(!d){clearTimeout(timer);note.textContent='Облачная база недоступна в этом просмотре: можно пробовать, но изменения не сохранятся. Откройте страницу, войдя в свой аккаунт Claude.';return}
+  db=d;
+  for(const c of COLS){
+    db.collection(c).onSnapshot(snap=>{
+      S[c]=snap.docs.map(x=>({...x.data(),id:x.id}));loaded[c]=true;
+      if(COLS.every(k=>loaded[k])){clearTimeout(timer);note.textContent='Данные сохраняются автоматически.'}
+      render();
+    },err=>{clearTimeout(timer);note.textContent='Ошибка загрузки данных: '+(err&&err.message||err)});
+  }
+}).catch(()=>{clearTimeout(timer);note.textContent='Облачная база недоступна: изменения не сохранятся.'});
+}
+</script>
+</body>
+</html>
