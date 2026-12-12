@@ -491,7 +491,8 @@ af.onsubmit=async e=>{
     if(signup){
       const{data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.origin}});
       if(error)throw error;
-      if(!data.session){setMode(false);er.textContent='Готово! Мы отправили письмо на '+email+'. Подтвердите email по ссылке и войдите.'}
+      if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){setMode(false);er.textContent='Этот email уже зарегистрирован. Письмо не нужно: введите пароль и нажмите «Войти».'}
+      else if(!data.session){setMode(false);er.textContent='Аккаунт создан. Подтвердите email по ссылке из письма (проверьте «Спам») или напишите администратору, затем войдите.'}
     }else{
       const{error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
     }
