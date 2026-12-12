@@ -109,6 +109,15 @@ form h2{font-size:24px;margin-bottom:14px}
 .act span{flex:1}
 .del{color:var(--acc)}
 .del.sure{background:var(--acc);color:#fff}
+.auth{position:fixed;inset:0;z-index:20;background:var(--sea);display:grid;place-items:center;padding:16px;overflow:auto}
+.auth[hidden]{display:none}
+.auth form{background:var(--bg);color:var(--ink);border-radius:16px;width:min(420px,100%);display:grid;gap:12px}
+.auth h2{font-size:30px;margin:0}
+.auth p{margin:0;color:var(--mut)}
+.auth label span{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.link{background:none;border:0;color:var(--sea);font:500 15px Inter,sans-serif;cursor:pointer;min-height:44px;text-decoration:underline}
+.who{display:flex;align-items:center;gap:10px;font-size:14px;opacity:.9;margin-bottom:14px}
+.who .btn{min-height:36px;background:transparent;color:#fff;border-color:#fff6}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,150%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;transition:transform .2s;z-index:9}
 #toast.on{transform:translate(-50%,0)}
 .foot{color:var(--mut);font-size:13px;margin-top:28px}
@@ -121,6 +130,7 @@ form h2{font-size:24px;margin-bottom:14px}
 <header class="top">
   <div class="wrap">
     <div class="brand"><h1>Revita Clinic</h1><p>CRM: запись, клиенты, сообщения</p></div>
+    <div class="who"><span id="who"></span><button class="btn" id="logout" type="button" hidden>Выйти</button></div>
     <nav class="tabs scroll" aria-label="Разделы">
       <a href="#journal">Журнал записи</a>
       <a href="#funnel">Воронка</a>
@@ -182,12 +192,24 @@ form h2{font-size:24px;margin-bottom:14px}
     <div class="tpl" id="tpl"></div>
   </section>
 
-  <p class="foot">Сейчас в системе пример данных: клиенты, специалисты и цены вымышленные, их нужно заменить на свои. Данные хранятся в облаке и видны всем, кому вы откроете доступ к этой странице.</p>
+  <p class="foot">Данные хранятся в защищённой базе Supabase. Видеть и менять их могут только сотрудники, чей email добавлен в список доступа.</p>
 </main>
 
+<section class="auth" id="auth" hidden>
+  <form id="authf" novalidate>
+    <h2>Revita Clinic CRM</h2>
+    <p id="authsub">Войдите, чтобы открыть журнал записи и базу клиентов.</p>
+    <label><span>Email</span><input type="email" name="email" autocomplete="username" required></label>
+    <label><span>Пароль</span><input type="password" name="password" autocomplete="current-password" minlength="6" required></label>
+    <p class="err" id="autherr"></p>
+    <button class="btn pri" id="authbtn">Войти</button>
+    <button class="link" type="button" id="authmode">Первый раз? Создать пароль</button>
+  </form>
+</section>
 <dialog id="dlg"><form id="frm" novalidate></form></dialog>
 <div id="toast" role="status"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
 const STAGES=['Новое обращение','Консультация','Записан','Пришёл','Курс в процессе','Повторная запись','Успешно','Отказ'];
@@ -215,13 +237,15 @@ const today=()=>ymd(new Date());
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2800)}
 
-async function save(c,o){
+let wq=Promise.resolve();
+function write(fn,msg){wq=wq.then(fn).catch(e=>{toast(msg+': '+(e&&e.message||e));loadAll()})}
+function save(c,o){
   const i=S[c].findIndex(x=>x.id===o.id);if(i<0)S[c].push(o);else S[c][i]=o;render();
-  if(db){try{const{id,...d}=o;await db.doc(c+'/'+id).set(d)}catch(e){toast('Не удалось сохранить: '+(e&&e.message||e))}}
+  if(db)write(async()=>{const{error}=await db.from(c).upsert(o);if(error)throw error},'Не удалось сохранить');
 }
-async function del(c,id){
+function del(c,id){
   S[c]=S[c].filter(x=>x.id!==id);render();
-  if(db){try{await db.doc(c+'/'+id).delete()}catch(e){toast('Не удалось удалить')}}
+  if(db)write(async()=>{const{error}=await db.from(c).delete().eq('id',id);if(error)throw error},'Не удалось удалить');
 }
 function nextAppt(cid){const t=today();return S.appts.filter(a=>a.cid===cid&&a.date>=t&&a.status==='Записан').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]}
 function bump(cid,stage){const c=by('clients',cid);if(c&&stage&&c.stage!=='Отказ'&&STAGES.indexOf(c.stage)<STAGES.indexOf(stage))save('clients',{...c,stage})}
@@ -427,21 +451,69 @@ function route(){
 }
 addEventListener('hashchange',route);route();render();
 
-/* ---------- data ---------- */
-const note=$('#note');
-const timer=setTimeout(()=>{if(COLS.some(c=>!loaded[c]))note.textContent='Данные долго загружаются. Проверьте интернет — страница продолжит попытки сама.'},10000);
-const p=window.claude&&window.claude.use?window.claude.use('db'):Promise.resolve(null);
-p.then(d=>{
-  if(!d){clearTimeout(timer);note.textContent='Облачная база недоступна в этом просмотре: можно пробовать, но изменения не сохранятся. Откройте страницу, войдя в свой аккаунт Claude.';return}
-  db=d;
-  for(const c of COLS){
-    db.collection(c).onSnapshot(snap=>{
-      S[c]=snap.docs.map(x=>({...x.data(),id:x.id}));loaded[c]=true;
-      if(COLS.every(k=>loaded[k])){clearTimeout(timer);note.textContent='Данные сохраняются автоматически.'}
-      render();
-    },err=>{clearTimeout(timer);note.textContent='Ошибка загрузки данных: '+(err&&err.message||err)});
+/* ---------- data (Supabase) ---------- */
+const SB_URL='https://bogtvtvtrjkdngqnsweb.supabase.co';
+const SB_KEY='sb_publishable_grp1RZvzAlox3kOCLNmtqw_kA1mfQhi';
+const note=$('#note'),auth=$('#auth'),af=$('#authf');
+let signup=false,chan=null,rt={};
+async function loadTable(c){
+  const{data,error}=await db.from(c).select('*');
+  if(error)throw error;
+  S[c]=data.map(r=>({...r,date:r.date,price:Number(r.price)||0}));loaded[c]=true;
+}
+async function loadAll(){
+  if(!db)return;
+  const timer=setTimeout(()=>{note.textContent='Данные долго загружаются. Проверьте интернет.'},10000);
+  try{
+    await Promise.all(COLS.map(loadTable));
+    note.textContent=S.staff.length||S.services.length||S.clients.length?'Данные сохраняются автоматически.':'Нет доступа к данным: ваш email не добавлен в список сотрудников. Обратитесь к владельцу CRM.';
+  }catch(e){note.textContent='Ошибка загрузки данных: '+(e&&e.message||e)}
+  clearTimeout(timer);render();
+}
+function listen(){
+  if(chan)return;
+  chan=db.channel('crm').on('postgres_changes',{event:'*',schema:'public'},p=>{
+    const c=p.table;if(!COLS.includes(c))return;
+    clearTimeout(rt[c]);rt[c]=setTimeout(()=>loadTable(c).then(render).catch(()=>{}),400);
+  }).subscribe();
+}
+function setMode(m){signup=m;$('#authbtn').textContent=m?'Создать пароль':'Войти';$('#authmode').textContent=m?'Уже есть пароль? Войти':'Первый раз? Создать пароль';
+  $('#authsub').textContent=m?'Укажите рабочий email и придумайте пароль (минимум 6 символов). Затем подтвердите email по ссылке из письма.':'Войдите, чтобы открыть журнал записи и базу клиентов.';
+  af.elements.password.autocomplete=m?'new-password':'current-password';$('#autherr').textContent=''}
+const ERR={'Invalid login credentials':'Неверный email или пароль','Email not confirmed':'Email не подтверждён: откройте письмо от Supabase и нажмите ссылку','User already registered':'Этот email уже зарегистрирован, нажмите «Войти»'};
+$('#authmode').onclick=()=>setMode(!signup);
+af.onsubmit=async e=>{
+  e.preventDefault();const email=af.elements.email.value.trim(),password=af.elements.password.value,er=$('#autherr');
+  if(!email||password.length<6){er.textContent='Введите email и пароль не короче 6 символов';return}
+  if(!db){er.textContent='Нет связи с базой. Обновите страницу.';return}
+  $('#authbtn').disabled=true;er.textContent='';
+  try{
+    if(signup){
+      const{data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.origin}});
+      if(error)throw error;
+      if(!data.session){setMode(false);er.textContent='Готово! Мы отправили письмо на '+email+'. Подтвердите email по ссылке и войдите.'}
+    }else{
+      const{error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
+    }
+  }catch(x){er.textContent=ERR[x.message]||x.message||String(x)}
+  $('#authbtn').disabled=false;
+};
+$('#logout').onclick=()=>db&&db.auth.signOut();
+function onSession(session){
+  if(session){
+    auth.hidden=true;$('#who').textContent=session.user.email||'';$('#logout').hidden=false;
+    loadAll();listen();
+  }else{
+    auth.hidden=false;$('#who').textContent='';$('#logout').hidden=true;
+    for(const c of COLS)S[c]=[];render();note.textContent='';
+    if(chan){db.removeChannel(chan);chan=null}
   }
-}).catch(()=>{clearTimeout(timer);note.textContent='Облачная база недоступна: изменения не сохранятся.'});
+}
+try{
+  db=window.supabase.createClient(SB_URL,SB_KEY);
+  let last;
+  db.auth.onAuthStateChange((ev,session)=>{const k=session?session.user.id:'';if(k===last&&ev!=='SIGNED_IN')return;last=k;setTimeout(()=>onSession(session),0)});
+}catch(e){auth.hidden=false;$('#autherr').textContent='Не удалось подключиться к базе. Проверьте интернет и обновите страницу.'}
 }
 </script>
 </body>
