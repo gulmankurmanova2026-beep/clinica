@@ -108,6 +108,8 @@ form h2{font-size:24px;margin-bottom:14px}
 .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .act span{flex:1}
 .del{color:var(--acc)}
+.wa{display:inline-flex;align-items:center;text-decoration:none;background:#1f9d55;border-color:#1f9d55;color:#fff}
+.wa:hover{filter:brightness(1.08);border-color:#1f9d55}
 .del.sure{background:var(--acc);color:#fff}
 .auth{position:fixed;inset:0;z-index:20;background:var(--sea);display:grid;place-items:center;padding:16px;overflow:auto}
 .auth[hidden]{display:none}
@@ -214,6 +216,8 @@ form h2{font-size:24px;margin-bottom:14px}
 {
 const STAGES=['Новое обращение','Консультация','Записан','Пришёл','Курс в процессе','Повторная запись','Успешно','Отказ'];
 const STAT=['Записан','Пришёл','Не пришёл','Отменён'];
+const PAYS=['Не оплачено','Предоплата','Оплачено'];
+const PAYM=['Kaspi QR','Kaspi счёт','Kaspi перевод','Наличные'];
 const SRC=['Instagram','WhatsApp','Рекомендация','Сайт','Карты (2ГИС, Google)','Другое'];
 const START=9*60,END=21*60,STEP=30,H=40;
 const COLS=['clients','appts','services','staff'];
@@ -250,14 +254,36 @@ function del(c,id){
 function nextAppt(cid){const t=today();return S.appts.filter(a=>a.cid===cid&&a.date>=t&&a.status==='Записан').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]}
 function bump(cid,stage){const c=by('clients',cid);if(c&&stage&&c.stage!=='Отказ'&&STAGES.indexOf(c.stage)<STAGES.indexOf(stage))save('clients',{...c,stage})}
 
+function waUrl(phone,text){
+  let d=String(phone||'').replace(/\D/g,'');
+  if(d.length===11&&d[0]==='8')d='7'+d.slice(1);
+  if(d.length===10)d='7'+d;
+  if(d.length<11)return '';
+  return 'https://wa.me/'+d+'?text='+encodeURIComponent(text);
+}
+function waBtns(a){
+  const c=by('clients',a.cid);if(!c)return '';
+  const sv=by('services',a.sid),n=c.name||'',sn=sv?sv.name.toLowerCase():'процедура',dt=pd(a.date).toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  const due=Math.max(0,(Number(a.price)||0)-(Number(a.paid)||0));
+  const L=[
+    ['Подтверждение',`Здравствуйте, ${n}! Вы записаны в Revita Clinic: ${sn}, ${dt} в ${a.time}. Если планы изменятся, напишите, пожалуйста, заранее, и мы перенесём время.`],
+    ['Напоминание',`${n}, напоминаем: ${dt} в ${a.time} вас ждёт ${sn} в Revita Clinic. Подтвердите, пожалуйста, что придёте: ответьте «Да» на это сообщение.`],
+    ['После визита',`${n}, спасибо, что были у нас! Как вы себя чувствуете после процедуры? Если появятся вопросы, пишите, мы на связи.`]];
+  if(due>0)L.push(['Оплата Kaspi',`${n}, сумма к оплате за ${sn}: ${money(due)} ₸. Мы отправили счёт в Kaspi.kz на ваш номер, подтвердите его, пожалуйста, в приложении. Спасибо!`]);
+  const h=L.map(([t,x])=>{const u=waUrl(c.phone,x);return u?`<a class="btn wa" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:''}).join('');
+  return h?`<p style="margin:6px 0 2px;color:var(--mut);font-size:14px">Отправить в WhatsApp:</p><div class="act">${h}</div>`:'<p style="color:var(--mut);font-size:14px">Добавьте телефон клиента, чтобы писать ему в WhatsApp.</p>';
+}
+
 /* ---------- views ---------- */
 function kpis(){
   const t=today(),mo=t.slice(0,7);
   const tod=S.appts.filter(a=>a.date===t&&a.status!=='Отменён').length;
   const neu=S.clients.filter(c=>c.stage==='Новое обращение').length;
-  const rev=S.appts.filter(a=>String(a.date).startsWith(mo)&&a.status==='Пришёл').reduce((s,a)=>s+(Number(a.price)||0),0);
-  const miss=S.appts.filter(a=>String(a.date).startsWith(mo)&&a.status==='Не пришёл').length;
-  $('#kpis').innerHTML=[[tod,'записей сегодня'],[neu,'новых обращений ждут ответа',neu>0],[money(rev),'выручка за месяц (пришедшие)'],[miss,'неявок за месяц'],[S.clients.length,'клиентов в базе']]
+  const ma=S.appts.filter(a=>String(a.date).startsWith(mo));
+  const rev=ma.reduce((s,a)=>s+(Number(a.paid)||0),0);
+  const ksp=ma.filter(a=>String(a.pay_method).startsWith('Kaspi')).reduce((s,a)=>s+(Number(a.paid)||0),0);
+  const debt=S.appts.filter(a=>a.status==='Пришёл').reduce((s,a)=>s+Math.max(0,(Number(a.price)||0)-(Number(a.paid)||0)),0);
+  $('#kpis').innerHTML=[[tod,'записей сегодня'],[neu,'новых обращений ждут ответа',neu>0],[money(rev),'получено за месяц'],[money(ksp),'из них через Kaspi'],[money(debt),'не оплачено после визита',debt>0],[S.clients.length,'клиентов в базе']]
     .map(([v,l,h])=>`<div class="kpi${h?' hot':''}"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
 }
 
@@ -278,7 +304,7 @@ function cal(){
     for(const a of aps){
       const m=mins(a.time),d=Number(a.dur)||60,top=(m-START)/STEP*H,hh=Math.max(d/STEP*H-3,38);
       const c=by('clients',a.cid),sv=by('services',a.sid);
-      h+=`<button class="ap s${Math.max(0,STAT.indexOf(a.status))}" data-a="${esc(a.id)}" style="top:${top+1}px;height:${hh}px"><b>${esc(a.time)}–${hm(m+d)} ${esc(c?c.name:'Клиент удалён')}</b><small>${esc(sv?sv.name:'')}${a.status!=='Записан'?' · '+esc(a.status):''}</small></button>`;
+      h+=`<button class="ap s${Math.max(0,STAT.indexOf(a.status))}" data-a="${esc(a.id)}" style="top:${top+1}px;height:${hh}px"><b>${esc(a.time)}–${hm(m+d)} ${esc(c?c.name:'Клиент удалён')}</b><small>${esc(sv?sv.name:'')}${a.status!=='Записан'?' · '+esc(a.status):''}${a.status==='Пришёл'&&(Number(a.paid)||0)<(Number(a.price)||0)?' · не оплачено':''}</small></button>`;
     }
     h+='</div>';
   }
@@ -337,10 +363,12 @@ function apptForm(a={},pre={}){
       {n:'sid',l:'Услуга',t:'select',w:1,o:[...S.services].sort(byName).map(s=>[s.id,`${s.name} · ${s.dur} мин · ${pr(s.price)}`])},
       {n:'staff',l:'Специалист',t:'select',o:[...S.staff].sort(byName).map(s=>[s.id,s.name])},
       {n:'status',l:'Статус',t:'select',o:STAT},
+      {n:'pay_status',l:'Оплата',t:'select',o:PAYS},{n:'paid',l:'Оплачено, ₸',t:'number',step:100},
+      {n:'pay_method',l:'Способ оплаты',t:'select',o:[['','— не выбран —'],...PAYM]},
       {n:'date',l:'Дата',t:'date'},{n:'time',l:'Время',t:'time',step:300},
       {n:'note',l:'Комментарий',t:'textarea',w:1}],
-    values:{date:day,time:'10:00',status:'Записан',sid:S.services[0]&&[...S.services].sort(byName)[0].id,staff:[...S.staff].sort(byName)[0].id,...pre,...a},
-    extra:a.cid?`<div class="hist"><h3>Клиент<button type="button" class="btn" id="bcl">Открыть карточку</button></h3></div>`:'',
+    values:{date:day,time:'10:00',status:'Записан',pay_status:'Не оплачено',paid:0,pay_method:'',sid:S.services[0]&&[...S.services].sort(byName)[0].id,staff:[...S.staff].sort(byName)[0].id,...pre,...a},
+    extra:a.cid?`<div class="hist"><h3>Клиент<button type="button" class="btn" id="bcl">Открыть карточку</button></h3>${waBtns(a)}</div>`:'',
     onSave(d){
       let cid=d.cid;
       if(!cid)return 'Выберите клиента';
@@ -349,11 +377,16 @@ function apptForm(a={},pre={}){
       const dur=Number(sv.dur)||60,m=mins(d.time);
       if(m<START||m+dur>END)return `Время вне рабочих часов (${hm(START)}–${hm(END)})`;
       if(d.status!=='Отменён'&&S.appts.some(x=>x.id!==a.id&&x.staff===d.staff&&x.date===d.date&&x.status!=='Отменён'&&mins(x.time)<m+dur&&m<mins(x.time)+(Number(x.dur)||60)))return 'У специалиста уже есть запись в это время';
+      let paid=Math.max(0,Number(d.paid)||0);
+      if(d.pay_status==='Оплачено'&&!paid)paid=Number(sv.price)||0;
+      if(d.pay_status==='Не оплачено')paid=0;
+      if(paid>0&&!d.pay_method)return 'Укажите способ оплаты';
+      if(d.pay_status==='Предоплата'&&!paid)return 'Укажите сумму предоплаты';
       if(cid==='__new'){
         if(!d.nname)return 'Введите имя нового клиента';
         cid=uid();save('clients',{id:cid,name:d.nname,phone:d.nphone||'',ig:'',source:'Instagram',stage:'Записан',contra:'',note:'',created:today()});
       }
-      save('appts',{id:a.id||uid(),cid,sid:d.sid,staff:d.staff,date:d.date,time:d.time,dur,price:Number(sv.price)||0,status:d.status,note:d.note||'',created:a.created||today()});
+      save('appts',{id:a.id||uid(),cid,sid:d.sid,staff:d.staff,date:d.date,time:d.time,dur,price:Number(sv.price)||0,status:d.status,pay_status:d.pay_status,paid,pay_method:paid>0?d.pay_method:'',note:d.note||'',created:a.created||today()});
       bump(cid,d.status==='Пришёл'?'Пришёл':d.status==='Записан'?'Записан':null);
       day=d.date;render();
     },
@@ -365,7 +398,8 @@ function apptForm(a={},pre={}){
 
 function clientForm(c={},pre={}){
   const hs=c.id?S.appts.filter(a=>a.cid===c.id).sort((x,y)=>(y.date+y.time).localeCompare(x.date+x.time)):[];
-  const paid=hs.filter(a=>a.status==='Пришёл').reduce((s,a)=>s+(Number(a.price)||0),0);
+  const paid=hs.reduce((s,a)=>s+(Number(a.paid)||0),0);
+  const wl=waUrl(c.phone,'Здравствуйте, '+(c.name||'')+'! Это Revita Clinic. ');
   open({
     title:c.id?c.name:'Новый клиент',
     fields:[
@@ -374,7 +408,7 @@ function clientForm(c={},pre={}){
       {n:'stage',l:'Этап',t:'select',o:STAGES},{n:'contra',l:'Противопоказания, ограничения',ph:'нет / уточнить у врача'},
       {n:'note',l:'Заметки',t:'textarea',w:1}],
     values:{source:'Instagram',stage:'Новое обращение',...pre,...c},
-    extra:c.id?`<div class="hist"><h3>Визиты: ${hs.length}, оплачено ${money(paid)}<button type="button" class="btn pri" id="bbook">+ Записать</button></h3>${hs.length?`<ul>${hs.map(a=>`<li>${esc(fdate(a.date))}, ${esc(a.time)} — ${esc(by('services',a.sid)?.name||'услуга удалена')}, ${esc(by('staff',a.staff)?.name||'')} · <b>${esc(a.status)}</b></li>`).join('')}</ul>`:'<p class="empty" style="padding:6px 0">Визитов пока не было</p>'}</div>`:'',
+    extra:c.id?`<div class="hist"><h3>Визиты: ${hs.length}, оплачено ${money(paid)}<button type="button" class="btn pri" id="bbook">+ Записать</button></h3>${hs.length?`<ul>${hs.map(a=>`<li>${esc(fdate(a.date))}, ${esc(a.time)} — ${esc(by('services',a.sid)?.name||'услуга удалена')}, ${esc(by('staff',a.staff)?.name||'')} · <b>${esc(a.status)}</b> · ${esc(a.pay_status||'Не оплачено')}${a.paid?' '+money(a.paid)+(a.pay_method?' ('+esc(a.pay_method)+')':''):''}</li>`).join('')}</ul>`:'<p class="empty" style="padding:6px 0">Визитов пока не было</p>'}${wl?`<p><a class="btn wa" href="${esc(wl)}" target="_blank" rel="noopener">Написать в WhatsApp</a></p>`:''}</div>`:'',
     onSave(d){
       if(!d.name)return 'Введите имя';
       save('clients',{...c,...d,id:c.id||uid(),created:c.created||today()});
@@ -459,7 +493,7 @@ let signup=false,chan=null,rt={};
 async function loadTable(c){
   const{data,error}=await db.from(c).select('*');
   if(error)throw error;
-  S[c]=data.map(r=>({...r,date:r.date,price:Number(r.price)||0}));loaded[c]=true;
+  S[c]=c==='appts'?data.map(r=>({...r,price:Number(r.price)||0,paid:Number(r.paid)||0})):c==='services'?data.map(r=>({...r,price:Number(r.price)||0})):data;loaded[c]=true;
 }
 async function loadAll(){
   if(!db)return;
