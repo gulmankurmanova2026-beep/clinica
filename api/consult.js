@@ -154,6 +154,7 @@ export async function POST(request) {
   } catch (e) {
     console.error('consult failed', e);
     const msg = String(e && e.message || e);
+    if (/credit card|customer_verification/i.test(msg)) return json({ error: 'ИИ ещё не включён: владельцу нужно один раз добавить банковскую карту в Vercel (раздел AI Gateway). После этого заработает бесплатный лимит.' }, 402);
     if (/credit|budget|quota|402/i.test(msg)) return json({ error: 'Закончились средства ИИ в Vercel AI Gateway. Пополните баланс в Vercel.' }, 402);
     return json({ error: 'ИИ временно недоступен, попробуйте ещё раз через минуту' }, 502);
   }
