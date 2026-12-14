@@ -1,0 +1,11 @@
+{
+  "name": "clinica",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@supabase/supabase-js": "2.119.2",
+    "ai": "7.0.184",
+    "zod": "4.6.7"
+  }
+}
